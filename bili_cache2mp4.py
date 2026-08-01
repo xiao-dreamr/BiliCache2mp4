@@ -207,39 +207,42 @@ def _identify_via_ffprobe(m4s_files: list[Path]) -> tuple[Path | None, Path | No
 
 def _probe_codec_type(m4s_path: Path) -> str | None:
     """去除头部后探测 .m4s 文件的编码类型（video/audio）。"""
+    # 先写入临时文件（用完立刻关闭句柄，Windows 不允许删除已打开的文件）
     with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as tmp:
         tmp_path = Path(tmp.name)
-        try:
-            _strip_header_to_file(m4s_path, tmp_path)
-            result = subprocess.run(
-                [
-                    "ffprobe", "-v", "quiet",
-                    "-select_streams", "v:0",
-                    "-show_entries", "stream=codec_type",
-                    "-of", "csv=p=0",
-                    str(tmp_path),
-                ],
-                capture_output=True, text=True, encoding="utf-8", errors="replace",
-            )
-            codec_type = result.stdout.strip()
-            if codec_type:
-                return codec_type
+        _strip_header_to_file(m4s_path, tmp_path)
+    # with 块结束后文件句柄已关闭，可以安全删除
 
-            # 再检查音频流
-            result = subprocess.run(
-                [
-                    "ffprobe", "-v", "quiet",
-                    "-select_streams", "a:0",
-                    "-show_entries", "stream=codec_type",
-                    "-of", "csv=p=0",
-                    str(tmp_path),
-                ],
-                capture_output=True, text=True, encoding="utf-8", errors="replace",
-            )
-            codec_type = result.stdout.strip()
-            return codec_type if codec_type else None
-        finally:
-            tmp_path.unlink(missing_ok=True)
+    try:
+        result = subprocess.run(
+            [
+                "ffprobe", "-v", "quiet",
+                "-select_streams", "v:0",
+                "-show_entries", "stream=codec_type",
+                "-of", "csv=p=0",
+                str(tmp_path),
+            ],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        codec_type = result.stdout.strip()
+        if codec_type:
+            return codec_type
+
+        # 再检查音频流
+        result = subprocess.run(
+            [
+                "ffprobe", "-v", "quiet",
+                "-select_streams", "a:0",
+                "-show_entries", "stream=codec_type",
+                "-of", "csv=p=0",
+                str(tmp_path),
+            ],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        codec_type = result.stdout.strip()
+        return codec_type if codec_type else None
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
 
 def _strip_header_to_file(src: Path, dst: Path) -> None:
