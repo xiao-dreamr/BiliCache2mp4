@@ -219,7 +219,7 @@ def _probe_codec_type(m4s_path: Path) -> str | None:
                     "-of", "csv=p=0",
                     str(tmp_path),
                 ],
-                capture_output=True, text=True,
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
             )
             codec_type = result.stdout.strip()
             if codec_type:
@@ -234,7 +234,7 @@ def _probe_codec_type(m4s_path: Path) -> str | None:
                     "-of", "csv=p=0",
                     str(tmp_path),
                 ],
-                capture_output=True, text=True,
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
             )
             codec_type = result.stdout.strip()
             return codec_type if codec_type else None
@@ -366,7 +366,7 @@ def _ffmpeg_merge(
     cmd.append(str(output_path))
 
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True)
+        result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
         if result.returncode != 0:
             # 打印 ffmpeg 错误信息以便调试
             stderr_lines = result.stderr.strip().split("\n")
