@@ -127,10 +127,10 @@ def identify_streams(cache_dir: Path) -> tuple[Path | None, Path | None]:
 def _extract_media_id_from_url(url: str) -> str | None:
     """从 DASH baseUrl 中提取 media_id。
 
-    URL 中包含文件名，格式为: {cid}_da3-1-{media_id}.m4s
+    URL 中包含文件名，格式为: {cid}_da{N}-1-{media_id}.m4s
     例如: .../10959719_da3-1-100024.m4s?...
     """
-    match = re.search(r"(\d+)_da3-1-(\d+)\.m4s", url)
+    match = re.search(r"(\d+)_da\d+-1-(\d+)\.m4s", url)
     if match:
         return match.group(2)
     return None
@@ -170,12 +170,12 @@ def _identify_via_playurl(m4s_files: list[Path], playurl_path: Path) -> tuple[Pa
         return None, None
 
     # 精确匹配: 文件名中的 media_id 必须完全一致
-    # 文件名格式: {cid}_da3-1-{media_id}.m4s
+    # 文件名格式: {cid}_da{N}-1-{media_id}.m4s
     video_path = None
     audio_path = None
     for f in m4s_files:
         name = f.name
-        m = re.search(r"_da3-1-(\d+)\.m4s$", name)
+        m = re.search(r"_da\d+-1-(\d+)\.m4s$", name)
         if not m:
             continue
         file_media_id = m.group(1)
