@@ -1,0 +1,13 @@
+# 输出目录
+output/
+
+# 测试用例
+test/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 临时文件
+*.tmp
